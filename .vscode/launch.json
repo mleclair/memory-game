@@ -6,16 +6,16 @@
     "configurations": [
 
         {
-            "type": "firefox",
+            "type": "pwa-chrome",
             "request": "launch",
-            "name": "Launch Firefox against localhost",
+            "name": "Launch Chrome against localhost",
             "url": "http://localhost:3000",
             "webRoot": "${workspaceFolder}"
         },
         {
-            "type": "firefox",
+            "type": "pwa-chrome",
             "request": "attach",
-            "name": "Attach to Firefox",
+            "name": "Attach to Chrome",
             "port": 9222,
             "webRoot": "${workspaceRoot}"
         },

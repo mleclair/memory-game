@@ -2,6 +2,110 @@
   text-align: center;
 }
 
+.App .game-picker {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0 auto;
+  min-height: 70vh;
+  width: 100%;
+}
+
+.game-picker h1 {
+  color: #1b3668;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  letter-spacing: 0.08em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.game-picker p {
+  color: #414042;
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  margin: 0.5rem 0 2rem;
+}
+
+.App .game-picker-options {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  max-width: 42rem;
+  width: min(100%, 42rem);
+}
+
+.game-picker-option {
+  background: #0170b2;
+  border: 0;
+  border-radius: 0.75rem;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.1rem;
+  min-height: 4rem;
+  padding: 0.75rem 1rem;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.game-picker-option:hover,
+.game-picker-option:focus-visible {
+  background: #1b3668;
+  transform: translateY(-2px);
+}
+
+.game-picker-option:focus-visible,
+.game-picker-language select:focus-visible {
+  outline: 3px solid #d19437;
+  outline-offset: 3px;
+}
+
+.game-picker-language {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 2rem;
+}
+
+.game-picker-language select {
+  background: #9faa00;
+  border: 0;
+  border-radius: 0.4rem;
+  color: #fff;
+  font: inherit;
+  padding: 0.5rem;
+}
+
+.back-to-picker {
+  align-items: center;
+  background: #fff;
+  border: 0;
+  border-radius: 50%;
+  bottom: 1.25rem;
+  color: #1b3668;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-size: 1.75rem;
+  height: 3.25rem;
+  justify-content: center;
+  left: 1.25rem;
+  line-height: 1;
+  position: fixed;
+  width: 3.25rem;
+  z-index: 200;
+}
+
+.back-to-picker:hover,
+.back-to-picker:focus-visible {
+  background: #0170b2;
+  color: #fff;
+}
+
+.back-to-picker:focus-visible {
+  outline: 3px solid #d19437;
+  outline-offset: 3px;
+}
+
 .App-logo {
   height: 40vmin;
   pointer-events: none;

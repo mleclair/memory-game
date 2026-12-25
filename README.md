@@ -14,6 +14,11 @@ Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
 The page will reload if you make edits.\
 You will also see any lint errors in the console.
 
+Set `REACT_APP_DEFAULT_GAME` in `.env` to choose the default game (currently
+`penguin`). To start directly in that game instead of the game picker, set
+`REACT_APP_USE_DEFAULT_GAME=true` and restart the development server. It is
+`false` by default.
+
 ### `npm test`
 
 Launches the test runner in the interactive watch mode.\

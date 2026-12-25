@@ -28,12 +28,12 @@ export default class Score extends React.Component<IProps> {
   onReset = () => this.props.onReset()
 
   /*  Renders a bin of distinct icons, hidden, to be revealed when a match on the board is made  */
-  renderHiddenIcons(): React.Component[] {
-    let arr = []
+  renderHiddenIcons(): React.ReactNode {
+    let arr: React.ReactNode[] = []
 
     for (let i = 0; i < this.props.icons.length; i++) {
       arr.push(
-        <div key={"f" + i} ref={"found-" + this.props.icons[i]} className={this.props.found.includes(this.props.icons[i]) ? "found" : ""}>
+        <div key={"f" + i} className={this.props.found.includes(this.props.icons[i]) ? "found" : ""}>
           <i key={"fi" + i} className={"ion ion-md-" + this.props.icons[i]}></i>
         </div>)
     }

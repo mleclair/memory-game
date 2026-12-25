@@ -11,6 +11,7 @@ export default class Board extends React.Component {
     this.onWin = this.onWin.bind(this)
     this.resetBoard = this.resetBoard.bind(this)
     this.onChangeGameBoard = this.onChangeGameBoard.bind(this)
+    this.cardRefs = {}
 
     this.state = {
       firstCardSelection: true,
@@ -46,8 +47,8 @@ export default class Board extends React.Component {
   onFoundMatch(icon, i1, i2, e) {
     // Remove pair from play
     this.props.onFoundMatch(icon)
-    this.refs[i1].setState({ className: "found" })
-    this.refs[i2].setState({ className: "found" })
+    this.cardRefs[i1].setState({ className: "found" })
+    this.cardRefs[i2].setState({ className: "found" })
 
     this.props.matchesMade === this.props.pairCount - 1 ? this.onWin() : this.resetBoardSelection(e)
   }
@@ -56,8 +57,8 @@ export default class Board extends React.Component {
   onWin() {
     // Reset classNames to original
     let i = 0;
-    for (var ref in this.refs) {
-      this.refs[ref].setState({ className: this.props.circles[i++] })
+    for (var ref in this.cardRefs) {
+      this.cardRefs[ref].setState({ className: this.props.circles[i++] })
     }
 
     // Adding class 'winner' animates the board
@@ -73,7 +74,7 @@ export default class Board extends React.Component {
 
   /*  Remove clicked styling  */
   deselectCard(index) {
-    this.refs[index].setState({ className: this.refs[index].props.className.replace("clicked", "") })
+    this.cardRefs[index].setState({ className: this.cardRefs[index].props.className.replace("clicked", "") })
   }
 
   /*  Remove lockdown styling.  Need to blur after state change.  */
@@ -96,7 +97,7 @@ export default class Board extends React.Component {
 
     e.target.parentElement.blur()
 
-    if (this.refs[i].state.className === "trans" || this.refs[i].state.className === "found") return;
+    if (this.cardRefs[i].state.className === "trans" || this.cardRefs[i].state.className === "found") return;
 
     if (this.state.firstCardSelection) {  // User selected first card, stop hover effect on all circles
       this.setState({
@@ -106,7 +107,7 @@ export default class Board extends React.Component {
         selectedCard: icon
       })
 
-      this.refs[i].setState({ className: this.refs[i].state.className + " clicked" })  // Keep selected open
+      this.cardRefs[i].setState({ className: this.cardRefs[i].state.className + " clicked" })  // Keep selected open
       return;
     }
     else if (this.state.selectedCircle === i) {  // Clicked same element twice, so deselect
@@ -133,7 +134,7 @@ export default class Board extends React.Component {
   renderCard = (index, props) => (
     <Card key={index}
           value={props}
-          ref={index}
+          ref={(card) => { this.cardRefs[index] = card }}
           className={this.state.gameBoard.circles[index]}
           onClick={(e) => this.handleCardClick(e, index, props.icon)} />);
 

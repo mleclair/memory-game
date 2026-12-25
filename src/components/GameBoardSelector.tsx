@@ -36,8 +36,8 @@ export default class GameBoardSelector extends React.Component<IProps>  {
   }
 
   /*  Renders the select options from datasource  */
-  renderOptions(): React.Component[] {
-    let arr = []
+  renderOptions(): React.ReactNode {
+    let arr: React.ReactNode[] = []
     let i = 0
     for (let gameBoardName of Resources.gameBoardNames)
     {

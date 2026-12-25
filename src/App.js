@@ -1,11 +1,11 @@
 import React, { Component } from "react";
-import ReactDOM from "react-dom";
 import Board from "./components/Board.js";
 import Menu from "./components/Menu";
 import Score from "./components/Score";
 import Resources from "./resources/Resources.ts";
 import GameBoard from "./models/GameBoard.ts";
 import HamburgerMenu from "../node_modules/react-hamburger-menu/dist/HamburgerMenu.js";
+import "./App.css";
 
 class App extends Component {
   render = () => (
@@ -14,7 +14,6 @@ class App extends Component {
       </div>);
 }
 
-var defaultSelectedGameBoardName = "penguin"
 var defaultSelectedLanguage = "en"
   
 class Game extends React.Component {
@@ -37,8 +36,9 @@ class Game extends React.Component {
     this.scoreLabels = this.getScoreLabels()
     this.gameBoardCards = this.getGameBoardCards()
     this.gameBoards = this.getGameBoards()
-
-    //this.gameBoard = this.getGameBoard(defaultSelectedGameBoardName)
+    const startupGameBoard = process.env.REACT_APP_USE_DEFAULT_GAME === "true"
+      ? this.getGameBoard(process.env.REACT_APP_DEFAULT_GAME)
+      : null
 
     this.state = {
       attemptCount: 0,
@@ -49,31 +49,29 @@ class Game extends React.Component {
       elapsed: 0,
       showScore: false,
       isMenuOpen: false,
+      showBackButton: false,
       selectedLanguage: defaultSelectedLanguage,
-      selectedGameBoardName: defaultSelectedGameBoardName,
-      gameBoard: this.getGameBoard(defaultSelectedGameBoardName),
-      // pairs: this.gameBoard.pairs,
-      // pairCount: this.gameBoard.pairCount,
-      // circles: this.gameBoard.circles,
+      selectedGameBoardName: startupGameBoard?.name ?? null,
+      gameBoard: startupGameBoard,
+      pairs: startupGameBoard?.pairs,
+      pairCount: startupGameBoard?.pairCount,
+      circles: startupGameBoard?.circles,
       winner: false
     }
   }
   
   // #region Init
   componentDidMount() {
-    this.setState({pairs: this.state.gameBoard.pairs, pairCount: this.state.gameBoard.pairCount, circles: this.state.gameBoard.circles})
-    this.setDocumentTitle(this.state.selectedLanguage, this.state.gameBoard.name)
+    this.setDocumentTitle()
   }
 
-  /*    */
-  setDocumentTitle (language, gameName) {
+  setDocumentTitle(language = this.state.selectedLanguage, gameName = this.state.selectedGameBoardName) {
     language = language ?? this.state.selectedLanguage
     let scoreLabel = this.scoreLabels.find(sl => sl.labelType === "game-title");
     let displayName = scoreLabel.displayNames.find(dn => dn.language === language)
-    gameName = gameName ?? (this.state.selectedGameBoardName ? this.state.selectedGameBoardName : defaultSelectedGameBoardName)
-    let selectedGameBoardName = this.gameBoardNames.find(ls => ls.name === gameName)
-    let selectedGameTitle = selectedGameBoardName.displayNames.find(dn => dn.language === language)
-    document.title = displayName.name + (selectedGameTitle && selectedGameTitle.name ? " - " + selectedGameTitle.name : "")
+    let selectedGameBoardName = this.gameBoardNames.find(board => board.name === gameName)
+    let selectedGameTitle = selectedGameBoardName?.displayNames.find(dn => dn.language === language)
+    document.title = displayName.name + (selectedGameTitle?.name ? " - " + selectedGameTitle.name : "")
   }
 
   /*    */
@@ -114,6 +112,7 @@ class Game extends React.Component {
         startTime: 1,
         elapsed: 0,
         showScore: false,
+        showBackButton: false,
         //isMenuOpen: false,  set to true if you want to immediately close menu after selection change
         selectedGameBoardName: gameBoard.name,
         gameBoard: gameBoard,
@@ -249,66 +248,129 @@ class Game extends React.Component {
   /*    */
   onHamburgerMenuClick = (e) => this.setState({ isMenuOpen: !this.state.isMenuOpen })
 
+  onGameScreenClick = (event) => {
+    if (!event.target.closest(".grid-container")) {
+      this.setState({ showBackButton: true })
+    }
+  }
+
+  onBackToPicker = (event) => {
+    event.stopPropagation()
+    this.resetTimer()
+    this.setState({
+      attemptCount: 0,
+      matchesMade: 0,
+      found: [],
+      showScore: false,
+      showBackButton: false,
+      selectedGameBoardName: null,
+      gameBoard: null,
+      pairs: undefined,
+      pairCount: undefined,
+      circles: undefined,
+      winner: false,
+      isMenuOpen: false
+    })
+    this.setDocumentTitle(this.state.selectedLanguage, null)
+  }
+
   /*    */
   render = () => (
-    <div>
-      <div className="menu">
-        <Menu isMenuOpen={this.state.isMenuOpen}
-              selectedGameBoardName={this.state.selectedGameBoardName}
-              selectedLanguage={this.state.selectedLanguage}
-              onGameBoardNameSelectionChange={this.onGameBoardNameSelectionChange}
-              onLanguageSelectionChange={this.onLanguageSelectionChange}
-              gameBoardNames={this.gameBoardNames}
-              languageSettings={this.languageSettings} />
-      </div>
-      <div>
-        <div className="outer">
-          <Board selectedGameBoardName={this.state.selectedGameBoardName}
-                 gameBoard={this.state.gameBoard}
-                 pairs={this.state.pairs}
-                 pairCount={this.state.pairCount}
-                 circles={this.state.circles}
-                 icons={this.state.gameBoard.icons}
-                 onTimerStart={this.onTimerStart}
-                 onFoundMatch={this.onFoundMatch}
-                 onNoMatch={this.onNoMatch}
-                 onWin={this.onWin}
-                 resetBoard={this.resetBoard}
-                 onChangeGameBoard={this.onChangeGameBoard} />
-        </div>
-        <div className="game-info">
-          <Score show={this.state.show}
-                 showScore={this.state.showScore}
-                 winner={this.state.winner}
-                 icons={this.state.gameBoard.icons}
-                 found={this.state.found}
-                 pairCount={this.state.pairCount}
-                 foundCount={this.state.foundCount}
-                 matchesMade={this.state.matchesMade}
-                 attemptCount={this.state.attemptCount}
-                 elapsed={this.state.elapsed}
-                 selectedLanguage={this.state.selectedLanguage}
-                 scoreLabels={this.getScoreLabels}
-                 onReset={this.onReset} />
-        </div>
-        <div className="hamburger">
-          <HamburgerMenu isOpen={this.state.isMenuOpen}
-                         menuClicked={this.onHamburgerMenuClick}
-                         width={0}
-                         height={0}
-                         strokeWidth={5}
-                         rotate={0}
-                         color="darkgray"
-                         borderRadius={0}
-                         animationDuration={0.5} />
-        </div>
-      </div>
+    <div onClick={this.state.gameBoard ? this.onGameScreenClick : undefined}>
+      {this.state.gameBoard ? (
+        <>
+          <div className="menu">
+            <Menu isMenuOpen={this.state.isMenuOpen}
+                  selectedGameBoardName={this.state.selectedGameBoardName}
+                  selectedLanguage={this.state.selectedLanguage}
+                  onGameBoardNameSelectionChange={this.onGameBoardNameSelectionChange}
+                  onLanguageSelectionChange={this.onLanguageSelectionChange}
+                  gameBoardNames={this.gameBoardNames}
+                  languageSettings={this.languageSettings} />
+          </div>
+          <div>
+            <div className="outer">
+              <Board selectedGameBoardName={this.state.selectedGameBoardName}
+                     gameBoard={this.state.gameBoard}
+                     pairs={this.state.pairs}
+                     pairCount={this.state.pairCount}
+                     circles={this.state.circles}
+                     icons={this.state.gameBoard.icons}
+                     onTimerStart={this.onTimerStart}
+                     onFoundMatch={this.onFoundMatch}
+                     onNoMatch={this.onNoMatch}
+                     onWin={this.onWin}
+                     resetBoard={this.resetBoard}
+                     onChangeGameBoard={this.onChangeGameBoard} />
+            </div>
+            <div className="game-info">
+              <Score show={this.state.show}
+                     showScore={this.state.showScore}
+                     winner={this.state.winner}
+                     icons={this.state.gameBoard.icons}
+                     found={this.state.found}
+                     pairCount={this.state.pairCount}
+                     foundCount={this.state.foundCount}
+                     matchesMade={this.state.matchesMade}
+                     attemptCount={this.state.attemptCount}
+                     elapsed={this.state.elapsed}
+                     selectedLanguage={this.state.selectedLanguage}
+                     scoreLabels={this.getScoreLabels}
+                     onReset={this.onReset} />
+            </div>
+            <div className="hamburger">
+              <HamburgerMenu isOpen={this.state.isMenuOpen}
+                             menuClicked={this.onHamburgerMenuClick}
+                             width={0}
+                             height={0}
+                             strokeWidth={5}
+                             rotate={0}
+                             color="darkgray"
+                             borderRadius={0}
+                             animationDuration={0.5} />
+            </div>
+          </div>
+          {this.state.showBackButton && (
+            <button
+              type="button"
+              className="back-to-picker"
+              aria-label={this.state.selectedLanguage === "fr" ? "Retour au choix du jeu" : "Back to game selection"}
+              onClick={this.onBackToPicker}
+            >
+              <span aria-hidden="true">←</span>
+            </button>
+          )}
+        </>
+      ) : (
+        <main className="game-picker">
+          <h1>Remember</h1>
+          <p>{this.state.selectedLanguage === "fr" ? "Choisissez un jeu pour commencer" : "Choose a game to begin"}</p>
+          <div className="game-picker-options">
+            {this.gameBoardNames.filter(game => game.include).map(game => (
+              <button
+                className="game-picker-option"
+                key={game.name}
+                onClick={() => this.onGameBoardNameSelectionChange(game.name)}
+              >
+                {game.displayNames.find(name => name.language === this.state.selectedLanguage)?.name ?? game.name}
+              </button>
+            ))}
+          </div>
+          <label className="game-picker-language">
+            <span>{this.state.selectedLanguage === "fr" ? "Langue" : "Language"}</span>
+            <select
+              aria-label={this.state.selectedLanguage === "fr" ? "Langue" : "Language"}
+              value={this.state.selectedLanguage}
+              onChange={event => this.onLanguageSelectionChange(event.target.value)}
+            >
+              {this.languageSettings.map(language => (
+                <option key={language.language} value={language.language}>{language.name}</option>
+              ))}
+            </select>
+          </label>
+        </main>
+      )}
     </div>);
 }
-
-ReactDOM.render(
-  <Game />,
-  document.getElementById("root")
-);
 
 export default App;

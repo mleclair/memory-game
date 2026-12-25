@@ -29,8 +29,8 @@ export default class LanguageSelector extends React.Component<Props> {
     }
 
     /*  Renders the select options from datasource  */
-    renderOptions(): React.Component[] {
-        let arr = []
+    renderOptions(): React.ReactNode {
+        let arr: React.ReactNode[] = []
         let i = 0
         for (let languageSetting of this.languageSettings)
         {
