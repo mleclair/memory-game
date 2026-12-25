@@ -3,31 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@testing-library/jest-dom": "^6.6.3",
-    "@testing-library/react": "^16.1.0",
-    "@testing-library/user-event": "^14.5.2",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
     "ionicons": "^4.5.9-1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hamburger-menu": "^1.2.1",
-    "react-scripts": "^5.0.1",
     "sass": "^1.83.0",
-    "typeface-nunito": "^1.1.13",
-    "web-vitals": "^0.2.4"
+    "typeface-nunito": "^1.1.13"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
-  },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
+    "start": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest",
+    "preview": "vite preview"
   },
   "browserslist": {
     "production": [
@@ -41,14 +28,16 @@
     ]
   },
   "devDependencies": {
-    "ionicons": "^4.5.9-1",
-    "react-native-typescript-transformer": "^1.2.13",
-    "source-map-loader": "^2.0.0",
-    "ts-loader": "^8.0.14",
-    "tslint": "^6.1.3",
-    "tslint-eslint-rules": "^5.4.0",
-    "tslint-react": "^5.0.0",
-    "tslint-react-recommended": "^1.0.15",
-    "typescript": "^5.9.3"
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

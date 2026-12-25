@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { expect, test } from 'vitest';
 import App from './App';
 
 test('shows the game picker before starting a game', () => {
@@ -6,10 +7,11 @@ test('shows the game picker before starting a game', () => {
 
   expect(screen.getByRole('heading', { name: 'Remember' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Penguin' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Forgotten' })).toBeInTheDocument();
   expect(screen.queryByRole('option', { name: 'Penguin' })).not.toBeInTheDocument();
 });
 
-test('starts the selected game from the picker', () => {
+test('starts the selected game from the picker', async () => {
   render(<App />);
 
   fireEvent.click(screen.getByRole('button', { name: 'Penguin' }));
@@ -22,5 +24,16 @@ test('starts the selected game from the picker', () => {
   const backButton = screen.getByRole('button', { name: 'Back to game selection' });
   fireEvent.click(backButton);
 
-  expect(screen.getByRole('heading', { name: 'Remember' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Remember' })).toBeInTheDocument();
+});
+
+test('browser back returns to the game picker', async () => {
+  render(<App />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Penguin' }));
+  expect(screen.getByRole('option', { name: 'Penguin' })).toBeInTheDocument();
+
+  window.history.back();
+
+  expect(await screen.findByRole('heading', { name: 'Remember' })).toBeInTheDocument();
 });

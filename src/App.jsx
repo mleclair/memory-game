@@ -1,10 +1,10 @@
 import React, { Component } from "react";
-import Board from "./components/Board.js";
+import Board from "./components/Board.jsx";
 import Menu from "./components/Menu";
 import Score from "./components/Score";
 import Resources from "./resources/Resources.ts";
 import GameBoard from "./models/GameBoard.ts";
-import HamburgerMenu from "../node_modules/react-hamburger-menu/dist/HamburgerMenu.js";
+import HamburgerMenu from "react-hamburger-menu";
 import "./App.css";
 
 class App extends Component {
@@ -36,8 +36,8 @@ class Game extends React.Component {
     this.scoreLabels = this.getScoreLabels()
     this.gameBoardCards = this.getGameBoardCards()
     this.gameBoards = this.getGameBoards()
-    const startupGameBoard = process.env.REACT_APP_USE_DEFAULT_GAME === "true"
-      ? this.getGameBoard(process.env.REACT_APP_DEFAULT_GAME)
+    const startupGameBoard = import.meta.env.VITE_USE_DEFAULT_GAME === "true"
+      ? this.getGameBoard(import.meta.env.VITE_DEFAULT_GAME)
       : null
 
     this.state = {
@@ -63,6 +63,33 @@ class Game extends React.Component {
   // #region Init
   componentDidMount() {
     this.setDocumentTitle()
+    window.addEventListener("popstate", this.onHistoryChange)
+    window.history.replaceState(this.getHistoryState("picker"), "")
+    if (this.state.gameBoard) {
+      window.history.pushState(this.getHistoryState("game", this.state.gameBoard.name), "")
+    }
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener("popstate", this.onHistoryChange)
+  }
+
+  getHistoryState(view, gameName) {
+    const currentState = window.history.state
+    return {
+      ...(currentState && typeof currentState === "object" ? currentState : {}),
+      memoryGame: { view, gameName }
+    }
+  }
+
+  onHistoryChange = (event) => {
+    const memoryGame = event.state?.memoryGame
+    const gameBoard = memoryGame?.view === "game" ? this.getGameBoard(memoryGame.gameName) : null
+    if (gameBoard) {
+      this.onGameBoardNameSelectionChange(gameBoard.name, false)
+      return
+    }
+    this.showGamePicker()
   }
 
   setDocumentTitle(language = this.state.selectedLanguage, gameName = this.state.selectedGameBoardName) {
@@ -138,13 +165,21 @@ class Game extends React.Component {
 
   // #region Option Change Handlers
   /*    */
-  onGameBoardNameSelectionChange(gameName) {
+  onGameBoardNameSelectionChange(gameName, updateHistory = true) {
+    const gameBoard = this.getGameBoard(gameName)
+    if (updateHistory && gameBoard) {
+      const historyState = this.getHistoryState("game", gameBoard.name)
+      if (this.state.gameBoard) {
+        window.history.replaceState(historyState, "")
+      } else {
+        window.history.pushState(historyState, "")
+      }
+    }
     this.setState({ selectedGameBoardName: gameName })
     //alert('app.onGameBoardSelectionChange    ' + gameName)
     // let gameBoard = this.getGameBoard(gameName)
     // this.setState({ selectedGameBoardName: gameName, gameBoard: gameBoard })
     this.resetTimer()
-    const gameBoard = this.getGameBoard(gameName)
     this.setGameBoard(gameBoard)
     this.resetBoard(gameBoard.name)
     this.setDocumentTitle(this.state.selectedLanguage, gameBoard.name)
@@ -256,6 +291,14 @@ class Game extends React.Component {
 
   onBackToPicker = (event) => {
     event.stopPropagation()
+    if (window.history.state?.memoryGame?.view === "game") {
+      window.history.back()
+      return
+    }
+    this.showGamePicker()
+  }
+
+  showGamePicker() {
     this.resetTimer()
     this.setState({
       attemptCount: 0,
@@ -346,7 +389,7 @@ class Game extends React.Component {
           <h1>Remember</h1>
           <p>{this.state.selectedLanguage === "fr" ? "Choisissez un jeu pour commencer" : "Choose a game to begin"}</p>
           <div className="game-picker-options">
-            {this.gameBoardNames.filter(game => game.include).map(game => (
+            {this.gameBoardNames.filter(game => import.meta.env.SHOW_ALL_GAMES === "true" || game.include).map(game => (
               <button
                 className="game-picker-option"
                 key={game.name}

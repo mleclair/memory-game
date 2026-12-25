@@ -1,4 +1,7 @@
 
+@use "sass:list";
+@use "sass:math";
+
 $med-blue    : #0170B2;
 $dark-orange : #D19437;
 $med-grn     : #9FAA00;
@@ -545,8 +548,8 @@ body {
 					
 					@for $i from 1 through 4 {
 						li:nth-child(#{$i}) { 
-							background-color: nth($colors, $i); 
-							transform: nth($transforms, $i);
+							background-color: list.nth($colors, $i);
+							transform: list.nth($transforms, $i);
 							z-index: 4 - $i; 
 							transition-duration: $transitionTime * $i; 
 						}
@@ -569,7 +572,7 @@ body {
 						}
 						li:nth-child(#{$i}):after{
 							opacity: 1; 
-							transition-delay: ($transitionTime/1.5) * $i; 
+							transition-delay: math.div($transitionTime, 1.5) * $i;
 						}
 					}
 				}
