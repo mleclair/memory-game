@@ -1,8 +1,45 @@
 import React from "react";
-import Card from "./Card.jsx";
+import Card from "./Card";
+import GameBoard from "../models/GameBoard";
 
-export default class Board extends React.Component {
-  constructor(props) {
+interface BoardProps {
+  selectedGameBoardName: string;
+  gameBoard: GameBoard;
+  pairs: string[];
+  pairCount: number;
+  circles: string[];
+  icons: string[];
+  matchesMade: number;
+  onTimerStart: () => void;
+  onFoundMatch: (icon: string) => void;
+  onNoMatch: () => void;
+  onWin: () => void;
+  resetBoard: (name: string) => void;
+  onChangeGameBoard: (name: string) => void;
+}
+
+interface BoardState {
+  firstCardSelection: boolean;
+  lockedDown: string;
+  selectedCircle: number | null;
+  selectedCard: string | null;
+  selectedGameBoardName: string;
+  gameBoard: GameBoard;
+  isTimerOn?: boolean;
+  className?: string;
+}
+
+interface CardValue {
+  id: number;
+  circle: string;
+  icon: string;
+  iconUniqueId: string;
+}
+
+export default class Board extends React.Component<BoardProps, BoardState> {
+  cardRefs: Record<number, Card | null> = {};
+
+  constructor(props: BoardProps) {
     super(props)
 
     this.onTimerStart = this.onTimerStart.bind(this)
@@ -11,22 +48,20 @@ export default class Board extends React.Component {
     this.onWin = this.onWin.bind(this)
     this.resetBoard = this.resetBoard.bind(this)
     this.onChangeGameBoard = this.onChangeGameBoard.bind(this)
-    this.cardRefs = {}
-
     this.state = {
       firstCardSelection: true,
       lockedDown: "grid-container game-on",
       selectedCircle: null,
-      selectCard: null,
+      selectedCard: null,
       selectedGameBoardName: props.selectedGameBoardName,
       gameBoard: props.gameBoard
     };
   }
 
   /*    */
-  onChangeGameBoard(gameName) {
+  onChangeGameBoard(_gameName: string) {
     this.render()
-    alert(gameName)
+    alert(_gameName)
   }
 
   /*      */
@@ -39,7 +74,7 @@ export default class Board extends React.Component {
   onNoMatch(e) {
     this.props.onNoMatch()
     this.resetBoardSelection(e)
-    this.deselectCard(this.state.selectedCircle)
+    if (this.state.selectedCircle !== null) this.deselectCard(this.state.selectedCircle)
     this.setState({ firstCardSelection: true })
   }
 
@@ -47,8 +82,8 @@ export default class Board extends React.Component {
   onFoundMatch(icon, i1, i2, e) {
     // Remove pair from play
     this.props.onFoundMatch(icon)
-    this.cardRefs[i1].setState({ className: "found" })
-    this.cardRefs[i2].setState({ className: "found" })
+    this.getCardRef(i1).setState({ className: "found" })
+    this.getCardRef(i2).setState({ className: "found" })
 
     this.props.matchesMade === this.props.pairCount - 1 ? this.onWin() : this.resetBoardSelection(e)
   }
@@ -58,7 +93,7 @@ export default class Board extends React.Component {
     // Reset classNames to original
     let i = 0;
     for (var ref in this.cardRefs) {
-      this.cardRefs[ref].setState({ className: this.props.circles[i++] })
+      this.getCardRef(Number(ref)).setState({ className: this.props.circles[i++] })
     }
 
     // Adding class 'winner' animates the board
@@ -73,12 +108,18 @@ export default class Board extends React.Component {
   }
 
   /*  Remove clicked styling  */
-  deselectCard(index) {
-    this.cardRefs[index].setState({ className: this.cardRefs[index].props.className.replace("clicked", "") })
+  getCardRef(index: number): Card {
+    const card = this.cardRefs[index]
+    if (!card) throw new Error(`Missing card ref at index ${index}`)
+    return card
+  }
+
+  deselectCard(index: number) {
+    this.getCardRef(index).setState({ className: this.getCardRef(index).state.className.replace("clicked", "") })
   }
 
   /*  Remove lockdown styling.  Need to blur after state change.  */
-  resetBoardSelection(e) {
+  resetBoardSelection(e: React.MouseEvent<HTMLDivElement>) {
     this.setState({
       firstCardSelection: true,
       lockedDown: "grid-container game-on",
@@ -86,18 +127,18 @@ export default class Board extends React.Component {
       selectedCard: null
     });
 
-    e.target.parentElement.blur()
+    e.currentTarget.blur()
   }
 
   /*    */
-  handleCardClick(e, i, icon) {
+  handleCardClick(e: React.MouseEvent<HTMLDivElement>, i: number, icon: string) {
     //alert(this.state.selectedGameBoardName)
 
     if (!this.state.isTimerOn) this.onTimerStart()
 
-    e.target.parentElement.blur()
+    e.currentTarget.blur()
 
-    if (this.cardRefs[i].state.className === "trans" || this.cardRefs[i].state.className === "found") return;
+    if (this.getCardRef(i).state.className === "trans" || this.getCardRef(i).state.className === "found") return;
 
     if (this.state.firstCardSelection) {  // User selected first card, stop hover effect on all circles
       this.setState({
@@ -107,7 +148,7 @@ export default class Board extends React.Component {
         selectedCard: icon
       })
 
-      this.cardRefs[i].setState({ className: this.cardRefs[i].state.className + " clicked" })  // Keep selected open
+      this.getCardRef(i).setState({ className: this.getCardRef(i).state.className + " clicked" })  // Keep selected open
       return;
     }
     else if (this.state.selectedCircle === i) {  // Clicked same element twice, so deselect
@@ -115,7 +156,7 @@ export default class Board extends React.Component {
       this.resetBoardSelection(e)
       return;
     }
-    else if (this.state.selectedCard === icon) {  // User found matching card
+    else if (this.state.selectedCircle !== null && this.state.selectedCard === icon) {  // User found matching card
       this.onFoundMatch(icon, i, this.state.selectedCircle, e)
       return;
     }
@@ -124,28 +165,27 @@ export default class Board extends React.Component {
   }
 
   /*    */
-  resetBoard(selectedGameBoardName) {
+  resetBoard(_selectedGameBoardName: string) {
     //alert(this.state.gameBoard.name)
     //this.props.resetBoard(selectedGameBoardName)
     alert('123')
   }
 
   /*    */
-  renderCard = (index, props) => (
+  renderCard = (index: number, props: CardValue): React.ReactElement => (
     <Card key={index}
           value={props}
-          ref={(card) => { this.cardRefs[index] = card }}
-          className={this.state.gameBoard.circles[index]}
+          ref={(card: Card | null) => { this.cardRefs[index] = card }}
           onClick={(e) => this.handleCardClick(e, index, props.icon)} />);
 
   /*      */
-  renderCards() {
+  renderCards(): React.ReactElement[] {
     let counter = 0;
     let arr = [];
 
     // Add an icon for each non-transparent dot 
     for (let i = 0; i < this.state.gameBoard.circles.length; i++) {
-      let props = {
+      const props: CardValue = {
         id: i,
         circle: this.state.gameBoard.circles[i],
         icon: this.state.gameBoard.pairs[counter],

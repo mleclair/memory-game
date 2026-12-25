@@ -1,20 +1,16 @@
 import React from "react";
-import ScoreLabel from "../models/ScoreLabel";
 import Resources from "../resources/Resources";
 
 interface IProps {
-  show: boolean,
   showScore: boolean,
   winner: boolean,
   icons: string[],
   found: string[],
   pairCount: number,
-  foundCount: number,
   matchesMade: number,
   attemptCount: number,
   elapsed: number,
   selectedLanguage: string,
-  scoreLabels: ScoreLabel[],
   onReset: () => void,
 }
 export default class Score extends React.Component<IProps> {

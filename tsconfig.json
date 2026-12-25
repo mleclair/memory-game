@@ -19,7 +19,6 @@
       "dom.iterable",
       "esnext"
     ],
-    "allowJs": true,
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": false,

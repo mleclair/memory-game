@@ -1,8 +1,25 @@
 import React from "react";
 //import Stringify from "stringify-object";
 
-export default class Card extends React.Component {
-  constructor(props) {
+interface CardValue {
+  id: number;
+  circle: string;
+  icon: string;
+  iconUniqueId: string;
+}
+
+interface CardProps {
+  value: CardValue;
+  onClick: (event: React.MouseEvent<HTMLDivElement>) => void;
+}
+
+interface CardState {
+  className: string;
+  hovering: boolean;
+}
+
+export default class Card extends React.Component<CardProps, CardState> {
+  constructor(props: CardProps) {
     super(props);
     this.state = {
       className: props.value.circle,

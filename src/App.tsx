@@ -1,23 +1,60 @@
 import React, { Component } from "react";
-import Board from "./components/Board.jsx";
+import Board from "./components/Board";
 import Menu from "./components/Menu";
 import Score from "./components/Score";
-import Resources from "./resources/Resources.ts";
-import GameBoard from "./models/GameBoard.ts";
+import Resources from "./resources/Resources";
+import GameBoard from "./models/GameBoard";
+import GameBoardCard from "./models/GameBoardCard";
+import GameBoardName from "./models/GameBoardName";
+import LanguageSetting from "./models/LanguageSetting";
+import ScoreLabel from "./models/ScoreLabel";
 import HamburgerMenu from "react-hamburger-menu";
 import "./App.css";
+
+interface GameState {
+  attemptCount: number;
+  matchesMade: number;
+  found: string[];
+  isTimerOn: boolean;
+  startTime: number;
+  elapsed: number;
+  showScore: boolean;
+  isMenuOpen: boolean;
+  showBackButton: boolean;
+  selectedLanguage: string;
+  selectedGameBoardName: string | null;
+  gameBoard: GameBoard | null;
+  pairs: string[];
+  pairCount: number;
+  circles: string[];
+  winner: boolean;
+}
+
+interface GameHistoryState {
+  memoryGame?: {
+    view?: "picker" | "game";
+    gameName?: string;
+  };
+}
 
 class App extends Component {
   render = () => (
       <div className="App">
-        <Game icons={Resources.icons} gameBoardNames={Resources.gameBoardNames} />
+        <Game />
       </div>);
 }
 
-var defaultSelectedLanguage = "en"
-  
-class Game extends React.Component {
-  constructor(props) {
+const defaultSelectedLanguage = "en"
+
+class Game extends React.Component<{}, GameState> {
+  languageSettings: LanguageSetting[];
+  gameBoardNames: GameBoardName[];
+  scoreLabels: ScoreLabel[];
+  gameBoardCards: GameBoardCard[];
+  gameBoards: GameBoard[];
+  timer: ReturnType<typeof setInterval> | undefined;
+
+  constructor(props: {}) {
     super(props)
 
     this.onTimerStart = this.onTimerStart.bind(this)
@@ -53,9 +90,9 @@ class Game extends React.Component {
       selectedLanguage: defaultSelectedLanguage,
       selectedGameBoardName: startupGameBoard?.name ?? null,
       gameBoard: startupGameBoard,
-      pairs: startupGameBoard?.pairs,
-      pairCount: startupGameBoard?.pairCount,
-      circles: startupGameBoard?.circles,
+      pairs: startupGameBoard?.pairs ?? [],
+      pairCount: startupGameBoard?.pairCount ?? 0,
+      circles: startupGameBoard?.circles ?? [],
       winner: false
     }
   }
@@ -74,7 +111,7 @@ class Game extends React.Component {
     window.removeEventListener("popstate", this.onHistoryChange)
   }
 
-  getHistoryState(view, gameName) {
+  getHistoryState(view: "picker" | "game", gameName?: string): GameHistoryState {
     const currentState = window.history.state
     return {
       ...(currentState && typeof currentState === "object" ? currentState : {}),
@@ -82,8 +119,8 @@ class Game extends React.Component {
     }
   }
 
-  onHistoryChange = (event) => {
-    const memoryGame = event.state?.memoryGame
+  onHistoryChange = (event: PopStateEvent) => {
+    const memoryGame = (event.state as GameHistoryState | null)?.memoryGame
     const gameBoard = memoryGame?.view === "game" ? this.getGameBoard(memoryGame.gameName) : null
     if (gameBoard) {
       this.onGameBoardNameSelectionChange(gameBoard.name, false)
@@ -92,7 +129,7 @@ class Game extends React.Component {
     this.showGamePicker()
   }
 
-  setDocumentTitle(language = this.state.selectedLanguage, gameName = this.state.selectedGameBoardName) {
+  setDocumentTitle(language: string = this.state.selectedLanguage, gameName: string | null = this.state.selectedGameBoardName) {
     language = language ?? this.state.selectedLanguage
     let scoreLabel = this.scoreLabels.find(sl => sl.labelType === "game-title");
     let displayName = scoreLabel.displayNames.find(dn => dn.language === language)
@@ -102,10 +139,10 @@ class Game extends React.Component {
   }
 
   /*    */
-  getGameBoardCards = () => Resources.gameBoardCards
+  getGameBoardCards = (): GameBoardCard[] => Resources.gameBoardCards
   
   /*    */
-  getGameBoards() {
+  getGameBoards(): GameBoard[] {
     let arr = []
     for (var gameBoardCard of this.gameBoardCards) {
       arr.push(new GameBoard(gameBoardCard.name, gameBoardCard.circles, Resources.icons))
@@ -114,14 +151,15 @@ class Game extends React.Component {
   }
 
   /*    */
-  getGameBoard = (gameName)=> this.gameBoards.find(gb => gb.name === gameName)
+  getGameBoard = (gameName: string): GameBoard | undefined => this.gameBoards.find(gb => gb.name === gameName)
 
   // #endregion Init
 
   /*    */
-  resetBoard(selectedGameBoardName) {
-    this.setState({
-      selectedGameBoardName: selectedGameBoardName, gameBoard: this.gameBoards.find(gb => gb.name === selectedGameBoardName)})
+  resetBoard(selectedGameBoardName: string) {
+    const gameBoard = this.getGameBoard(selectedGameBoardName)
+    if (!gameBoard) throw new Error(`Unknown game board: ${selectedGameBoardName}`)
+    this.setState({ selectedGameBoardName, gameBoard })
     //alert('app.resetBoard('+this.state.gameBoard.name+')')
     //alert('app.resetBoard('+selectedGameBoardName+')')
     //this.render()  
@@ -129,7 +167,7 @@ class Game extends React.Component {
 
   // #region State Management
   /*    */
-  setGameBoard (gameBoard) {
+  setGameBoard(gameBoard: GameBoard) {
     if (gameBoard) {
       this.setState({
         attemptCount: 0,
@@ -154,19 +192,20 @@ class Game extends React.Component {
 
   // #region Datasource
   /*  Datasource  */
-  getGameBoardNames = () => Resources.gameBoardNames
+  getGameBoardNames = (): GameBoardName[] => Resources.gameBoardNames
 
   /*  Datasource  */
-  getLanguageSettings = () => Resources.languageSettings
+  getLanguageSettings = (): LanguageSetting[] => Resources.languageSettings
 
   /*  Datasource  */
-  getScoreLabels = () => Resources.scoreLabels
+  getScoreLabels = (): ScoreLabel[] => Resources.scoreLabels
   // #endregion Datasource
 
   // #region Option Change Handlers
   /*    */
-  onGameBoardNameSelectionChange(gameName, updateHistory = true) {
+  onGameBoardNameSelectionChange(gameName: string, updateHistory = true) {
     const gameBoard = this.getGameBoard(gameName)
+    if (!gameBoard) throw new Error(`Unknown game board: ${gameName}`)
     if (updateHistory && gameBoard) {
       const historyState = this.getHistoryState("game", gameBoard.name)
       if (this.state.gameBoard) {
@@ -187,13 +226,13 @@ class Game extends React.Component {
   }
 
   /*    */
-  onChangeGameBoard(gameName) {
+  onChangeGameBoard(_gameName: string) {
     //alert("onChangeGameBoard(" + gameName + ")")
     //alert("onChangeGameBoard(" + this.state.selectedGameBoardName + ")")
   }
 
   /*    */
-  onLanguageSelectionChange(name) {
+  onLanguageSelectionChange(name: string) {
     this.setState({ selectedLanguage: name })
     this.setDocumentTitle(name)
   }
@@ -201,10 +240,10 @@ class Game extends React.Component {
 
   // #region Timer
   /*    */
-  onTimerStart = () => this.startTimer()
+  onTimerStart = (): void => this.startTimer()
 
   /*    */
-  onTimerStop = () => this.stopTimer()
+  onTimerStop = (): void => this.stopTimer()
 
   /*    */
   startTimer() {
@@ -227,7 +266,8 @@ class Game extends React.Component {
 
   /*    */
   resetTimer() {
-    clearInterval(this.timer)
+    if (this.timer !== undefined) clearInterval(this.timer)
+    this.timer = undefined
     this.setState({
       elapsed: 0,
       isTimerOn: false,
@@ -239,7 +279,7 @@ class Game extends React.Component {
 
   // #region Game Play
   /*    */
-  onFoundMatch(icon) {
+  onFoundMatch(icon: string) {
     this.setState({
       attemptCount: this.state.attemptCount + 1,
       matchesMade: this.state.matchesMade + 1
@@ -274,22 +314,22 @@ class Game extends React.Component {
   }
 
   /*    */
-  onReset() {
-    this.resetBoard()
+  onReset = () => {
+    if (this.state.selectedGameBoardName) this.resetBoard(this.state.selectedGameBoardName)
     //window.location.reload()
   }
   // #endregion Game Play
 
   /*    */
-  onHamburgerMenuClick = (e) => this.setState({ isMenuOpen: !this.state.isMenuOpen })
+  onHamburgerMenuClick = () => this.setState({ isMenuOpen: !this.state.isMenuOpen })
 
-  onGameScreenClick = (event) => {
-    if (!event.target.closest(".grid-container")) {
+  onGameScreenClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof Element) || !event.target.closest(".grid-container")) {
       this.setState({ showBackButton: true })
     }
   }
 
-  onBackToPicker = (event) => {
+  onBackToPicker = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
     if (window.history.state?.memoryGame?.view === "game") {
       window.history.back()
@@ -308,9 +348,9 @@ class Game extends React.Component {
       showBackButton: false,
       selectedGameBoardName: null,
       gameBoard: null,
-      pairs: undefined,
-      pairCount: undefined,
-      circles: undefined,
+      pairs: [],
+      pairCount: 0,
+      circles: [],
       winner: false,
       isMenuOpen: false
     })
@@ -326,10 +366,9 @@ class Game extends React.Component {
             <Menu isMenuOpen={this.state.isMenuOpen}
                   selectedGameBoardName={this.state.selectedGameBoardName}
                   selectedLanguage={this.state.selectedLanguage}
+                  onHamburgerMenuClick={this.onHamburgerMenuClick}
                   onGameBoardNameSelectionChange={this.onGameBoardNameSelectionChange}
-                  onLanguageSelectionChange={this.onLanguageSelectionChange}
-                  gameBoardNames={this.gameBoardNames}
-                  languageSettings={this.languageSettings} />
+                  onLanguageSelectionChange={this.onLanguageSelectionChange} />
           </div>
           <div>
             <div className="outer">
@@ -339,6 +378,7 @@ class Game extends React.Component {
                      pairCount={this.state.pairCount}
                      circles={this.state.circles}
                      icons={this.state.gameBoard.icons}
+                     matchesMade={this.state.matchesMade}
                      onTimerStart={this.onTimerStart}
                      onFoundMatch={this.onFoundMatch}
                      onNoMatch={this.onNoMatch}
@@ -347,18 +387,15 @@ class Game extends React.Component {
                      onChangeGameBoard={this.onChangeGameBoard} />
             </div>
             <div className="game-info">
-              <Score show={this.state.show}
-                     showScore={this.state.showScore}
+              <Score showScore={this.state.showScore}
                      winner={this.state.winner}
                      icons={this.state.gameBoard.icons}
                      found={this.state.found}
                      pairCount={this.state.pairCount}
-                     foundCount={this.state.foundCount}
                      matchesMade={this.state.matchesMade}
                      attemptCount={this.state.attemptCount}
                      elapsed={this.state.elapsed}
                      selectedLanguage={this.state.selectedLanguage}
-                     scoreLabels={this.getScoreLabels}
                      onReset={this.onReset} />
             </div>
             <div className="hamburger">
