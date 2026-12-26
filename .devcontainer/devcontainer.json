@@ -1,0 +1,19 @@
+{
+  "name": "Memory Game (WSL Containers)",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:24-bookworm",
+  "remoteUser": "node",
+  "runArgs": ["--cap-drop=ALL"],
+  "postCreateCommand": "npm ci",
+  "forwardPorts": [5173],
+  "customizations": {
+    "vscode": {
+      "extensions": ["GitHub.copilot", "GitHub.copilot-chat"],
+      "settings": {
+        "chat.defaultConfiguration": {
+          "mode": "autopilot",
+          "approvals": "assisted"
+        }
+      }
+    }
+  }
+}

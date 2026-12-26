@@ -1,0 +1,4 @@
+{
+  "chat.agentHost.devContainer.containerEngine": "wslc",
+  "chat.agentHost.devContainer.credentialForwarding.enabled": false
+}

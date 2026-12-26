@@ -8,6 +8,7 @@
 # BMad tooling and generated artifacts
 /_bmad/
 /_bmad-output/
+/.worktrees/
 
 # testing
 /coverage
