@@ -5,6 +5,10 @@
 /.pnp
 .pnp.js
 
+# BMad tooling and generated artifacts
+/_bmad/
+/_bmad-output/
+
 # testing
 /coverage
 
